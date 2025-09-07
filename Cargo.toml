@@ -1,0 +1,19 @@
+[package]
+name = "string-width"
+version = "0.1.0"
+edition = "2024"
+authors = ["Dr.Sabry <dr.sabry1997@gmail.com>"]
+description = ""
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/sabry-awad97/string-width"
+documentation = "https://docs.rs/string-width"
+readme = "README.md"
+keywords = ["string", "width", "unicode", "cli", "ansi"]
+categories = ["command-line-utilities", "text-processing"]
+
+[dependencies]
+east-asian-width = "0.1.0"
+unicode-segmentation = "1.12.0"
+strip-ansi-escapes = "0.2.1"
+regex = "1.11.2"
+unicode-properties = "0.1.3"
