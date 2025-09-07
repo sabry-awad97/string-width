@@ -1,7 +1,7 @@
 /// Basic string width calculation examples
 ///
 /// Run with: cargo run --example basic_usage
-use string_width::{AmbiguousWidthTreatment, StringWidthOptions, string_width};
+use string_width::{string_width, string_width_with_options, AmbiguousWidthTreatment, StringWidthOptions};
 
 fn main() {
     println!("=== Basic String Width Examples ===\n");
@@ -50,7 +50,7 @@ fn main() {
         count_ansi: true,
         ambiguous_width: AmbiguousWidthTreatment::Narrow,
     };
-    println!("Width (ANSI counted): {}\n", string_width((text, options)));
+    println!("Width (ANSI counted): {}\n", string_width_with_options(text, options));
 
     // Ambiguous width characters
     let text = "±×÷";
@@ -61,7 +61,7 @@ fn main() {
         count_ansi: false,
         ambiguous_width: AmbiguousWidthTreatment::Wide,
     };
-    println!("Width (wide): {}\n", string_width((text, options)));
+    println!("Width (wide): {}\n", string_width_with_options(text, options));
 
     // Zero-width characters
     let text = "a\u{200B}b\u{200C}c";

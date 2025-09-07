@@ -4,7 +4,7 @@
 /// Or: echo "Hello 👋 World" | cargo run --example cli_tool
 use std::env;
 use std::io::{self, Read};
-use string_width::{AmbiguousWidthTreatment, DisplayWidth, StringWidthOptions, string_width};
+use string_width::{AmbiguousWidthTreatment, DisplayWidth, StringWidthOptions, string_width, string_width_with_options};
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -83,7 +83,7 @@ fn main() {
     };
     println!(
         "  Ambiguous as narrow: {}",
-        string_width((input.as_str(), narrow_ambiguous))
+        string_width_with_options(input.as_str(), narrow_ambiguous)
     );
 
     let wide_ambiguous = StringWidthOptions {
@@ -92,7 +92,7 @@ fn main() {
     };
     println!(
         "  Ambiguous as wide: {}",
-        string_width((input.as_str(), wide_ambiguous))
+        string_width_with_options(input.as_str(), wide_ambiguous)
     );
 
     let count_ansi = StringWidthOptions {
@@ -101,7 +101,7 @@ fn main() {
     };
     println!(
         "  Counting ANSI codes: {}",
-        string_width((input.as_str(), count_ansi))
+        string_width_with_options(input.as_str(), count_ansi)
     );
 
     // Terminal formatting example

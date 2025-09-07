@@ -45,7 +45,7 @@ fn ambiguous_wide() {
         count_ansi: false,
         ambiguous_width: AmbiguousWidthTreatment::Wide,
     };
-    assert_eq!(string_width(("±", options)), 2);
+    assert_eq!(string_width_with_options("±", options), 2);
 }
 
 // Control characters (should be ignored)
@@ -91,7 +91,7 @@ fn ansi_codes_counted() {
         count_ansi: true,
         ambiguous_width: AmbiguousWidthTreatment::Narrow,
     };
-    assert_eq!(string_width(("\u{001B}[31m", options)), 5);
+    assert_eq!(string_width_with_options("\u{001B}[31m", options), 5);
 }
 
 // Zero-width characters
@@ -211,7 +211,7 @@ fn colored_hello_count_ansi() {
         count_ansi: true,
         ambiguous_width: AmbiguousWidthTreatment::Narrow,
     };
-    assert_eq!(string_width(("\x1b[31mhello\x1b[0m", options)), 14);
+    assert_eq!(string_width_with_options("\x1b[31mhello\x1b[0m", options), 14);
 }
 
 // Halfwidth Katakana with dakuten/handakuten (issue #55)

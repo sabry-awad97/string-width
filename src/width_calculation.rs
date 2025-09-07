@@ -12,25 +12,52 @@ use crate::character_classification::{find_main_character_optimized, is_halfwidt
 use crate::emoji::is_rgi_emoji;
 use crate::options::{AmbiguousWidthTreatment, StringWidthOptions};
 
-/// Improved regex for zero-width and non-printing characters with error handling
-static ZERO_WIDTH_CLUSTER_REGEX: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+/// Unicode ranges for zero-width characters
+///
+/// Includes:
+/// - C0/C1 control characters (0000-001F, 007F-009F)
+/// - Combining diacritical marks (0300-036F)
+/// - Zero-width spaces and joiners (200B-200F)
+/// - Bidirectional formatting (202A-202E)
+/// - Various format characters (2060-206F)
+/// - Variation selectors (FE00-FE0F, FE20-FE2F)
+/// - Byte order mark (FEFF)
+/// - Interlinear annotation (FFF9-FFFB)
+/// - Tag characters (E0000-E007F)
+const ZERO_WIDTH_PATTERN: &str = concat!(
+    r"^[\u{0000}-\u{001F}", // C0 controls
+    r"\u{007F}-\u{009F}",   // C1 controls
+    r"\u{00AD}",            // Soft hyphen
+    r"\u{0300}-\u{036F}",   // Combining diacriticals
+    r"\u{200B}-\u{200F}",   // Zero-width spaces/joiners
+    r"\u{202A}-\u{202E}",   // Bidirectional formatting
+    r"\u{2060}-\u{206F}",   // Word joiner, etc.
+    r"\u{FE00}-\u{FE0F}",   // Variation selectors
+    r"\u{FE20}-\u{FE2F}",   // Combining half marks
+    r"\u{FEFF}",            // Zero width no-break space
+    r"\u{FFF9}-\u{FFFB}",   // Interlinear annotation
+    r"\u{E0000}-\u{E007F}", // Tag characters
+    r"]+$"
+);
 
-fn get_zero_width_regex() -> &'static Result<Regex, regex::Error> {
-    ZERO_WIDTH_CLUSTER_REGEX.get_or_init(|| {
-        Regex::new(
-            r"^[\u{0000}-\u{001F}\u{007F}-\u{009F}\u{00AD}\u{0300}-\u{036F}\u{200B}-\u{200F}\u{202A}-\u{202E}\u{2060}-\u{206F}\u{FE00}-\u{FE0F}\u{FE20}-\u{FE2F}\u{FEFF}\u{FFF9}-\u{FFFB}\u{E0000}-\u{E007F}]+$",
-        )
-    })
+// Control character ranges for ANSI-aware processing
+const CONTROL_CHAR_MAX: u32 = 0x1F;
+const DEL_CHAR: u32 = 0x7F;
+const C1_CONTROL_MAX: u32 = 0x9F;
+
+/// Improved regex for zero-width and non-printing characters
+static ZERO_WIDTH_CLUSTER_REGEX: OnceLock<Regex> = OnceLock::new();
+
+fn get_zero_width_regex() -> &'static Regex {
+    ZERO_WIDTH_CLUSTER_REGEX
+        .get_or_init(|| Regex::new(ZERO_WIDTH_PATTERN).expect("Zero-width regex should be valid"))
 }
 
 /// Checks if a grapheme cluster consists entirely of zero-width characters
 ///
-/// Uses a compiled regex with graceful error handling to avoid panics.
+/// Uses a compiled regex that is guaranteed to be valid at compile time.
 fn is_zero_width_cluster(segment: &str) -> bool {
-    get_zero_width_regex()
-        .as_ref()
-        .map(|regex| regex.is_match(segment))
-        .unwrap_or(false) // Fallback to conservative behavior
+    get_zero_width_regex().is_match(segment)
 }
 
 /// Calculates additional width from trailing Halfwidth and Fullwidth Forms
@@ -38,17 +65,17 @@ fn is_zero_width_cluster(segment: &str) -> bool {
 /// This function processes characters after the first character in a grapheme
 /// cluster to account for additional width from combining characters in the
 /// Halfwidth and Fullwidth Forms block.
-fn trailing_halfwidth_width(segment: &str, ambiguous_as_wide: bool) -> usize {
-    let mut extra = 0;
-    if segment.len() > 1 {
-        // Skip first character, check remaining characters in segment
-        for ch in segment.chars().skip(1) {
-            if is_halfwidth_fullwidth(ch) {
-                extra += east_asian_width((ch as u32, ambiguous_as_wide)).as_usize();
-            }
-        }
+fn calculate_trailing_width(segment: &str, ambiguous_as_wide: bool) -> usize {
+    if segment.len() <= 1 {
+        return 0;
     }
-    extra
+
+    segment
+        .chars()
+        .skip(1)
+        .filter(|&ch| is_halfwidth_fullwidth(ch))
+        .map(|ch| east_asian_width((ch as u32, ambiguous_as_wide)).as_usize())
+        .sum()
 }
 
 /// Main function that calculates the display width of a string
@@ -65,57 +92,82 @@ pub fn string_width_with_options(input: &str, options: StringWidthOptions) -> us
         return 0;
     }
 
-    let ambiguous_as_wide = options.ambiguous_width == AmbiguousWidthTreatment::Wide;
-    let count_ansi_escape_codes = options.count_ansi;
+    let processed_input = prepare_input(input, options.count_ansi);
+    calculate_grapheme_widths(&processed_input, &options)
+}
 
-    let string = if !count_ansi_escape_codes {
-        let owned_string = String::from_utf8_lossy(&strip_ansi_escapes::strip(input)).into_owned();
-        std::borrow::Cow::Owned(owned_string)
-    } else {
+/// Prepares input string by optionally stripping ANSI escape sequences
+fn prepare_input(input: &str, count_ansi: bool) -> std::borrow::Cow<'_, str> {
+    if count_ansi {
         std::borrow::Cow::Borrowed(input)
-    };
+    } else {
+        let stripped_bytes = strip_ansi_escapes::strip(input);
+        let stripped = String::from_utf8_lossy(&stripped_bytes).into_owned();
+        std::borrow::Cow::Owned(stripped)
+    }
+}
 
-    if string.is_empty() {
+/// Calculates the total width by processing grapheme clusters
+fn calculate_grapheme_widths(input: &str, options: &StringWidthOptions) -> usize {
+    if input.is_empty() {
         return 0;
     }
 
-    let mut width = 0;
+    let ambiguous_as_wide = options.ambiguous_width == AmbiguousWidthTreatment::Wide;
 
-    for segment in string.graphemes(true) {
-        // When counting ANSI codes, don't skip zero-width clusters for control characters
-        if !count_ansi_escape_codes && is_zero_width_cluster(segment) {
-            continue;
-        }
+    input
+        .graphemes(true)
+        .map(|segment| calculate_segment_width(segment, options, ambiguous_as_wide))
+        .sum()
+}
 
-        if is_rgi_emoji(segment) {
-            width += 2;
-            continue;
-        }
-
-        if count_ansi_escape_codes {
-            // When counting ANSI, still respect East Asian width for visible characters
-            // but count control characters as width 1
-            for ch in segment.chars() {
-                let code_point = ch as u32;
-                if code_point < 0x20 || (0x7F..=0x9F).contains(&code_point) {
-                    // Control characters count as width 1
-                    width += 1;
-                } else {
-                    // Visible characters use East Asian width rules
-                    width += east_asian_width((code_point, ambiguous_as_wide)).as_usize();
-                }
-            }
-        } else {
-            // Find the main character that determines width using optimized function
-            let main_char_info = find_main_character_optimized(segment);
-            if let Some(info) = main_char_info {
-                width += east_asian_width((info.code_point, ambiguous_as_wide)).as_usize();
-                width += trailing_halfwidth_width(segment, ambiguous_as_wide);
-            }
-        }
+/// Calculates the width of a single grapheme segment
+fn calculate_segment_width(
+    segment: &str,
+    options: &StringWidthOptions,
+    ambiguous_as_wide: bool,
+) -> usize {
+    if !options.count_ansi && is_zero_width_cluster(segment) {
+        return 0;
     }
 
-    width
+    if is_rgi_emoji(segment) {
+        return 2;
+    }
+
+    if options.count_ansi {
+        calculate_ansi_aware_width(segment, ambiguous_as_wide)
+    } else {
+        calculate_standard_width(segment, ambiguous_as_wide)
+    }
+}
+
+/// Calculates width when ANSI escape sequences should be counted
+fn calculate_ansi_aware_width(segment: &str, ambiguous_as_wide: bool) -> usize {
+    segment
+        .chars()
+        .map(|ch| {
+            let code_point = ch as u32;
+            if code_point <= CONTROL_CHAR_MAX || (DEL_CHAR..=C1_CONTROL_MAX).contains(&code_point) {
+                1 // Control characters count as width 1
+            } else {
+                east_asian_width((code_point, ambiguous_as_wide)).as_usize()
+            }
+        })
+        .sum()
+}
+
+/// Calculates width using standard East Asian width rules
+fn calculate_standard_width(segment: &str, ambiguous_as_wide: bool) -> usize {
+    let main_char_info = find_main_character_optimized(segment);
+    match main_char_info {
+        Some(info) => {
+            let base_width = east_asian_width((info.code_point, ambiguous_as_wide)).as_usize();
+            let trailing_width = calculate_trailing_width(segment, ambiguous_as_wide);
+            base_width + trailing_width
+        }
+        None => 0,
+    }
 }
 
 /// Trait for types that can have their display width calculated
@@ -150,33 +202,9 @@ impl DisplayWidth for String {
     }
 }
 
-/// Legacy trait for backward compatibility
+/// Convenience function for calculating string width with default options
 ///
-/// This maintains the original API while the new DisplayWidth trait
-/// provides a cleaner interface.
-pub trait StringWidthInput {
-    fn calculate_width(&self) -> usize;
-}
-
-impl StringWidthInput for &str {
-    fn calculate_width(&self) -> usize {
-        string_width_with_options(self, StringWidthOptions::default())
-    }
-}
-
-impl StringWidthInput for (&str, StringWidthOptions) {
-    fn calculate_width(&self) -> usize {
-        string_width_with_options(self.0, self.1.clone())
-    }
-}
-
-/// Main public function for calculating string width
-///
-/// This function maintains backward compatibility with the original API
-/// while internally using the improved implementation.
-pub fn string_width<S>(input: S) -> usize
-where
-    S: StringWidthInput,
-{
-    input.calculate_width()
+/// This is the main public API for simple width calculations.
+pub fn string_width(input: &str) -> usize {
+    input.display_width()
 }

@@ -36,7 +36,7 @@
 //! ## Advanced Configuration
 //!
 //! ```rust
-//! use string_width::{string_width, StringWidthOptions, AmbiguousWidthTreatment};
+//! use string_width::{string_width, string_width_with_options, StringWidthOptions, AmbiguousWidthTreatment};
 //!
 //! // Direct configuration
 //! let options = StringWidthOptions {
@@ -44,8 +44,8 @@
 //!     ambiguous_width: AmbiguousWidthTreatment::Wide,  // Treat ambiguous as wide
 //! };
 //!
-//! assert_eq!(string_width(("±×÷", options.clone())), 6);  // Ambiguous chars as wide
-//! assert_eq!(string_width(("\x1b[31mRed\x1b[0m", options)), 12);  // Count ANSI
+//! assert_eq!(string_width_with_options("±×÷", options.clone()), 6);  // Ambiguous chars as wide
+//! assert_eq!(string_width_with_options("\x1b[31mRed\x1b[0m", options), 12);  // Count ANSI
 //!
 //! // Using the builder pattern (recommended)
 //! let options = StringWidthOptions::builder()
@@ -53,7 +53,7 @@
 //!     .ambiguous_as_wide()
 //!     .build();
 //!
-//! assert_eq!(string_width(("±×÷", options)), 6);
+//! assert_eq!(string_width_with_options("±×÷", options), 6);
 //! ```
 //!
 //! ## Using the DisplayWidth Trait
@@ -71,7 +71,7 @@
 
 // Re-export the main functionality
 pub use crate::options::{AmbiguousWidthTreatment, StringWidthOptions};
-pub use crate::width_calculation::{DisplayWidth, StringWidthInput, string_width};
+pub use crate::width_calculation::{DisplayWidth, string_width, string_width_with_options};
 
 // Internal modules
 mod character_classification;
