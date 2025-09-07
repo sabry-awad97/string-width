@@ -8,10 +8,14 @@ use crate::unicode_constants::{
 };
 
 /// A wrapper around Unicode codepoints to provide type safety and convenience methods
+///
+/// This internal type provides a safe wrapper around raw Unicode code points
+/// with convenient methods for range checking and value access.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Codepoint(u32);
 
 impl From<char> for Codepoint {
+    /// Convert a character to a Codepoint wrapper
     fn from(ch: char) -> Self {
         Self(ch as u32)
     }
@@ -19,11 +23,23 @@ impl From<char> for Codepoint {
 
 impl Codepoint {
     /// Get the raw codepoint value
+    ///
+    /// # Returns
+    ///
+    /// The underlying Unicode code point as a u32
     fn value(self) -> u32 {
         self.0
     }
 
     /// Check if this codepoint is within a given range
+    ///
+    /// # Arguments
+    ///
+    /// * `range` - The inclusive range to check against
+    ///
+    /// # Returns
+    ///
+    /// `true` if the codepoint is within the range, `false` otherwise
     fn is_in_range(self, range: &std::ops::RangeInclusive<u32>) -> bool {
         range.contains(&self.0)
     }
@@ -69,6 +85,17 @@ pub fn is_rgi_emoji(segment: &str) -> bool {
 }
 
 /// Handle variation selector sequences (VS15/VS16)
+///
+/// Variation selectors control whether a character should be displayed
+/// in text form (VS15) or emoji form (VS16).
+///
+/// # Arguments
+///
+/// * `chars` - The character sequence to analyze
+///
+/// # Returns
+///
+/// `Some(bool)` if a variation selector is found, `None` otherwise
 fn handle_variation_selector_sequences(chars: &[char]) -> Option<bool> {
     match chars {
         [_base, vs, ..] => {
@@ -86,6 +113,17 @@ fn handle_variation_selector_sequences(chars: &[char]) -> Option<bool> {
 }
 
 /// Handle emoji presentation sequences (VS16)
+///
+/// Processes sequences that contain the emoji presentation selector (VS16)
+/// to determine if they should be treated as emoji.
+///
+/// # Arguments
+///
+/// * `chars` - The character sequence containing VS16
+///
+/// # Returns
+///
+/// `true` if the sequence should be treated as emoji, `false` otherwise
 fn handle_emoji_presentation_sequence(chars: &[char]) -> bool {
     // Check for keycap sequences with VS16
     if is_keycap_sequence_with_vs16(chars) {
@@ -109,11 +147,33 @@ fn handle_emoji_presentation_sequence(chars: &[char]) -> bool {
 }
 
 /// Determines if a character sequence represents a keycap emoji (0️⃣-9️⃣, *️⃣, #️⃣)
+///
+/// Keycap sequences consist of a base character (digit, asterisk, or hash)
+/// optionally followed by VS16, then the combining enclosing keycap (U+20E3).
+///
+/// # Arguments
+///
+/// * `chars` - The character sequence to check
+///
+/// # Returns
+///
+/// `true` if the sequence represents a keycap emoji, `false` otherwise
 fn is_keycap_emoji_sequence(chars: &[char]) -> bool {
     is_keycap_sequence_with_vs16(chars) || is_keycap_sequence_without_vs16(chars)
 }
 
 /// Checks for keycap sequence without variation selector: base + U+20E3
+///
+/// This handles the simpler keycap format where the base character
+/// is directly followed by the combining enclosing keycap.
+///
+/// # Arguments
+///
+/// * `chars` - The character sequence to check
+///
+/// # Returns
+///
+/// `true` if it matches the pattern base + U+20E3, `false` otherwise
 fn is_keycap_sequence_without_vs16(chars: &[char]) -> bool {
     matches!(chars, [base, keycap, ..] 
         if Codepoint::from(*keycap).value() == keycap::COMBINING_ENCLOSING
@@ -121,6 +181,16 @@ fn is_keycap_sequence_without_vs16(chars: &[char]) -> bool {
 }
 
 /// Checks for keycap sequence with variation selector: base + VS16 + U+20E3
+///
+/// This handles the full keycap format with explicit emoji presentation.
+///
+/// # Arguments
+///
+/// * `chars` - The character sequence to check
+///
+/// # Returns
+///
+/// `true` if it matches the pattern base + VS16 + U+20E3, `false` otherwise
 fn is_keycap_sequence_with_vs16(chars: &[char]) -> bool {
     matches!(chars, [base, vs, keycap, ..] 
         if Codepoint::from(*vs).value() == variation_selectors::EMOJI_PRESENTATION
@@ -129,6 +199,16 @@ fn is_keycap_sequence_with_vs16(chars: &[char]) -> bool {
 }
 
 /// Check if a character is a valid keycap base (0-9, *, #)
+///
+/// Only certain characters can serve as the base for keycap sequences.
+///
+/// # Arguments
+///
+/// * `ch` - The character to check
+///
+/// # Returns
+///
+/// `true` if the character can be used as a keycap base, `false` otherwise
 fn is_keycap_base_character(ch: char) -> bool {
     let code = Codepoint::from(ch);
     matches!(
@@ -138,6 +218,17 @@ fn is_keycap_base_character(ch: char) -> bool {
 }
 
 /// Check if this is a regional indicator pair (flag)
+///
+/// Flag sequences consist of two regional indicator characters
+/// that together represent a country or region flag.
+///
+/// # Arguments
+///
+/// * `chars` - The character sequence to check
+///
+/// # Returns
+///
+/// `true` if the sequence represents a flag, `false` otherwise
 fn is_regional_indicator_pair(chars: &[char]) -> bool {
     match chars {
         [first, second, ..] => {
@@ -151,6 +242,17 @@ fn is_regional_indicator_pair(chars: &[char]) -> bool {
 }
 
 /// Check if any character in the sequence has default emoji presentation
+///
+/// Some characters have default emoji presentation, meaning they are
+/// displayed as emoji without needing a variation selector.
+///
+/// # Arguments
+///
+/// * `chars` - The character sequence to check
+///
+/// # Returns
+///
+/// `true` if any character has default emoji presentation, `false` otherwise
 fn has_default_emoji_presentation_any(chars: &[char]) -> bool {
     chars.iter().any(|&ch| has_default_emoji_presentation(ch))
 }
@@ -159,6 +261,14 @@ fn has_default_emoji_presentation_any(chars: &[char]) -> bool {
 ///
 /// Only characters in specific Unicode blocks have default emoji presentation.
 /// Characters in other ranges (like U+2600-U+26FF) need VS16 to be emoji.
+///
+/// # Arguments
+///
+/// * `ch` - The character to check
+///
+/// # Returns
+///
+/// `true` if the character has default emoji presentation, `false` otherwise
 pub fn has_default_emoji_presentation(ch: char) -> bool {
     let code = ch as u32;
     emoji_ranges::EMOTICONS.contains(&code)
@@ -176,6 +286,14 @@ pub fn has_default_emoji_presentation(ch: char) -> bool {
 ///
 /// These are characters that don't have default emoji presentation
 /// but can be displayed as emoji when followed by VS16.
+///
+/// # Arguments
+///
+/// * `ch` - The character to check
+///
+/// # Returns
+///
+/// `true` if the character becomes emoji with VS16, `false` otherwise
 pub fn is_emoji_with_vs16(ch: char) -> bool {
     let code = Codepoint::from(ch);
 

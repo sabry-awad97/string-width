@@ -4,6 +4,9 @@
 /// throughout the string width calculation library.
 ///
 /// Variation selector constants
+///
+/// Variation selectors are Unicode characters that modify the presentation
+/// of the preceding character, particularly for emoji vs text display.
 pub mod variation_selectors {
     /// Text presentation selector (U+FE0E)
     pub const TEXT_PRESENTATION: u32 = 0xFE0E;
@@ -12,6 +15,8 @@ pub mod variation_selectors {
 }
 
 /// Keycap sequence constants
+///
+/// Constants for keycap emoji sequences (0️⃣-9️⃣, *️⃣, #️⃣).
 pub mod keycap {
     /// Combining enclosing keycap (U+20E3)
     pub const COMBINING_ENCLOSING: u32 = 0x20E3;
@@ -26,6 +31,8 @@ pub mod keycap {
 }
 
 /// Regional indicator constants
+///
+/// Regional indicators are used in pairs to represent country and region flags.
 pub mod regional_indicators {
     /// Start of regional indicator range (U+1F1E6)
     pub const START: u32 = 0x1F1E6;
@@ -34,6 +41,9 @@ pub mod regional_indicators {
 }
 
 /// Unicode ranges for characters with default emoji presentation
+///
+/// Characters in these ranges are displayed as emoji by default,
+/// without requiring a variation selector.
 pub mod emoji_ranges {
     use std::ops::RangeInclusive;
 
@@ -58,6 +68,9 @@ pub mod emoji_ranges {
 }
 
 /// Unicode ranges for combining marks
+///
+/// Combining marks are characters that combine with base characters
+/// to form composite glyphs, typically used for diacritics.
 pub mod combining_marks {
     use std::ops::RangeInclusive;
 
@@ -74,6 +87,9 @@ pub mod combining_marks {
 }
 
 /// Unicode ranges for prepend characters
+///
+/// Prepend characters are part of the following grapheme cluster
+/// and are commonly found in Arabic and other scripts.
 pub mod prepend_chars {
     use std::ops::RangeInclusive;
 
@@ -86,6 +102,9 @@ pub mod prepend_chars {
 }
 
 /// Format and control character constants
+///
+/// Format characters are invisible characters that affect text layout
+/// and formatting but don't contribute to display width.
 pub mod format_chars {
     /// Soft hyphen (U+00AD)
     pub const SOFT_HYPHEN: u32 = 0x00AD;
@@ -99,6 +118,9 @@ pub mod format_chars {
 }
 
 /// Halfwidth and Fullwidth Forms block
+///
+/// This Unicode block contains characters with specific width properties
+/// that may affect the overall width of grapheme clusters.
 pub mod halfwidth_fullwidth {
     use std::ops::RangeInclusive;
 
@@ -107,6 +129,9 @@ pub mod halfwidth_fullwidth {
 }
 
 /// Unicode ranges for characters that become emoji when combined with VS16
+///
+/// These characters don't have default emoji presentation but can be
+/// displayed as emoji when followed by the emoji variation selector (VS16).
 pub mod emoji_with_vs16_ranges {
     use std::ops::RangeInclusive;
 
@@ -180,6 +205,9 @@ pub mod emoji_with_vs16_ranges {
     pub const LARGE_SQUARES: RangeInclusive<u32> = 0x2B1B..=0x2B1C;
 
     /// Individual characters that become emoji with VS16
+    ///
+    /// A list of specific Unicode code points that can be displayed as emoji
+    /// when followed by the emoji variation selector (U+FE0F).
     pub const INDIVIDUAL_CHARS: &[u32] = &[
         0x2122, // Trademark
         0x2139, // Information

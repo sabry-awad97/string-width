@@ -211,7 +211,10 @@ fn colored_hello_count_ansi() {
         count_ansi: true,
         ambiguous_width: AmbiguousWidthTreatment::Narrow,
     };
-    assert_eq!(string_width_with_options("\x1b[31mhello\x1b[0m", options), 14);
+    assert_eq!(
+        string_width_with_options("\x1b[31mhello\x1b[0m", options),
+        14
+    );
 }
 
 // Halfwidth Katakana with dakuten/handakuten (issue #55)
@@ -832,19 +835,19 @@ fn hash_as_plain_text() {
 #[test]
 fn long_ascii_string() {
     let long_string = "a".repeat(1000);
-    assert_eq!(string_width(&*long_string), 1000);
+    assert_eq!(string_width(&long_string), 1000);
 }
 
 #[test]
 fn long_full_width_string() {
     let long_string = "你".repeat(500);
-    assert_eq!(string_width(&*long_string), 1000);
+    assert_eq!(string_width(&long_string), 1000);
 }
 
 #[test]
 fn mixed_long_string() {
     let long_string = "a你".repeat(500);
-    assert_eq!(string_width(&*long_string), 1500);
+    assert_eq!(string_width(&long_string), 1500);
 }
 
 // Malformed surrogate

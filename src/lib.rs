@@ -1,3 +1,5 @@
+#![deny(missing_docs)]
+
 //! # string-width
 //!
 //! Accurate Unicode string width calculation for terminal applications.
@@ -70,11 +72,22 @@
 //! ```
 
 // Re-export the main functionality
-pub use crate::options::{AmbiguousWidthTreatment, StringWidthOptions};
+pub use crate::options::{AmbiguousWidthTreatment, StringWidthOptions, StringWidthOptionsBuilder};
 pub use crate::width_calculation::{DisplayWidth, string_width, string_width_with_options};
 
 // Internal modules
+/// Character classification utilities for width calculation
+///
+/// This module provides functions and types for classifying Unicode characters
+/// into categories needed for accurate width calculation, including combining
+/// marks, format characters, and prepend characters.
 mod character_classification;
+
+/// Emoji detection and classification
+///
+/// This module handles the complex logic of determining whether a grapheme
+/// cluster represents an emoji that should be displayed with width 2,
+/// including variation selectors, keycap sequences, and regional indicators.
 mod emoji;
 mod options;
 mod unicode_constants;
