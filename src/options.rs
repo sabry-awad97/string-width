@@ -1,17 +1,25 @@
-#[derive(Debug, Clone)]
-pub struct StringWidthOptions {
-    pub count_ansi: bool,
-    pub ambiguous_is_narrow: bool,
+/// How to treat ambiguous width characters
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AmbiguousWidthTreatment {
+    /// Treat ambiguous characters as narrow (width 1)
+    Narrow,
+    /// Treat ambiguous characters as wide (width 2)
+    Wide,
 }
 
-impl Default for StringWidthOptions {
+impl Default for AmbiguousWidthTreatment {
     fn default() -> Self {
-        Self {
-            count_ansi: false,
-            ambiguous_is_narrow: true,
-        }
+        Self::Narrow
     }
 }
+
+#[derive(Debug, Clone)]
+#[derive(Default)]
+pub struct StringWidthOptions {
+    pub count_ansi: bool,
+    pub ambiguous_width: AmbiguousWidthTreatment,
+}
+
 
 impl StringWidthOptions {
     /// Creates a new builder for StringWidthOptions
@@ -21,11 +29,13 @@ impl StringWidthOptions {
 }
 
 /// Builder for StringWidthOptions following the builder pattern
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
+#[derive(Default)]
 pub struct StringWidthOptionsBuilder {
     count_ansi: bool,
-    ambiguous_is_narrow: bool,
+    ambiguous_width: AmbiguousWidthTreatment,
 }
+
 
 impl StringWidthOptionsBuilder {
     /// Creates a new builder with default values
@@ -39,9 +49,21 @@ impl StringWidthOptionsBuilder {
         self
     }
 
-    /// Sets whether ambiguous width characters should be treated as narrow
-    pub fn ambiguous_is_narrow(mut self, ambiguous_is_narrow: bool) -> Self {
-        self.ambiguous_is_narrow = ambiguous_is_narrow;
+    /// Sets how ambiguous width characters should be treated
+    pub fn ambiguous_width(mut self, ambiguous_width: AmbiguousWidthTreatment) -> Self {
+        self.ambiguous_width = ambiguous_width;
+        self
+    }
+
+    /// Sets ambiguous width characters to be treated as narrow (convenience method)
+    pub fn ambiguous_as_narrow(mut self) -> Self {
+        self.ambiguous_width = AmbiguousWidthTreatment::Narrow;
+        self
+    }
+
+    /// Sets ambiguous width characters to be treated as wide (convenience method)
+    pub fn ambiguous_as_wide(mut self) -> Self {
+        self.ambiguous_width = AmbiguousWidthTreatment::Wide;
         self
     }
 
@@ -49,7 +71,7 @@ impl StringWidthOptionsBuilder {
     pub fn build(self) -> StringWidthOptions {
         StringWidthOptions {
             count_ansi: self.count_ansi,
-            ambiguous_is_narrow: self.ambiguous_is_narrow,
+            ambiguous_width: self.ambiguous_width,
         }
     }
 }

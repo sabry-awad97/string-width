@@ -3,17 +3,32 @@ name = "string-width"
 version = "0.1.0"
 edition = "2024"
 authors = ["Dr.Sabry <dr.sabry1997@gmail.com>"]
-description = ""
+description = "Accurate Unicode string width calculation for terminal applications, handling emoji, East Asian characters, combining marks, and ANSI escape sequences"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/sabry-awad97/string-width"
 documentation = "https://docs.rs/string-width"
+homepage = "https://github.com/sabry-awad97/string-width"
 readme = "README.md"
-keywords = ["string", "width", "unicode", "cli", "ansi"]
-categories = ["command-line-utilities", "text-processing"]
+keywords = ["string", "width", "unicode", "terminal", "emoji"]
+categories = ["command-line-utilities", "text-processing", "encoding"]
+rust-version = "1.85"
 
 [dependencies]
 east-asian-width = "0.1.0"
 unicode-segmentation = "1.12.0"
 strip-ansi-escapes = "0.2.1"
 regex = "1.11.2"
-unicode-properties = "0.1.3"
+
+
+
+[[example]]
+name = "basic_usage"
+doc-scrape-examples = true
+
+[[example]]
+name = "terminal_formatting"
+doc-scrape-examples = true
+
+[[example]]
+name = "cli_tool"
+doc-scrape-examples = true

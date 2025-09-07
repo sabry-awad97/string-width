@@ -1,4 +1,5 @@
 use super::*;
+use crate::options::AmbiguousWidthTreatment;
 
 // Basic functionality
 #[test]
@@ -42,7 +43,7 @@ fn ambiguous_narrow_default() {
 fn ambiguous_wide() {
     let options = StringWidthOptions {
         count_ansi: false,
-        ambiguous_is_narrow: false,
+        ambiguous_width: AmbiguousWidthTreatment::Wide,
     };
     assert_eq!(string_width(("±", options)), 2);
 }
@@ -88,7 +89,7 @@ fn ansi_color_codes() {
 fn ansi_codes_counted() {
     let options = StringWidthOptions {
         count_ansi: true,
-        ambiguous_is_narrow: true,
+        ambiguous_width: AmbiguousWidthTreatment::Narrow,
     };
     assert_eq!(string_width(("\u{001B}[31m", options)), 5);
 }
@@ -208,7 +209,7 @@ fn colored_hello_stripped() {
 fn colored_hello_count_ansi() {
     let options = StringWidthOptions {
         count_ansi: true,
-        ambiguous_is_narrow: true,
+        ambiguous_width: AmbiguousWidthTreatment::Narrow,
     };
     assert_eq!(string_width(("\x1b[31mhello\x1b[0m", options)), 14);
 }
