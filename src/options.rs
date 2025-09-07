@@ -13,13 +13,11 @@ impl Default for AmbiguousWidthTreatment {
     }
 }
 
-#[derive(Debug, Clone)]
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub struct StringWidthOptions {
     pub count_ansi: bool,
     pub ambiguous_width: AmbiguousWidthTreatment,
 }
-
 
 impl StringWidthOptions {
     /// Creates a new builder for StringWidthOptions
@@ -29,13 +27,11 @@ impl StringWidthOptions {
 }
 
 /// Builder for StringWidthOptions following the builder pattern
-#[derive(Debug, Clone)]
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub struct StringWidthOptionsBuilder {
     count_ansi: bool,
     ambiguous_width: AmbiguousWidthTreatment,
 }
-
 
 impl StringWidthOptionsBuilder {
     /// Creates a new builder with default values

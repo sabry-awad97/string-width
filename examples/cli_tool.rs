@@ -4,7 +4,7 @@
 /// Or: echo "Hello 👋 World" | cargo run --example cli_tool
 use std::env;
 use std::io::{self, Read};
-use string_width::{string_width, AmbiguousWidthTreatment, DisplayWidth, StringWidthOptions};
+use string_width::{AmbiguousWidthTreatment, DisplayWidth, StringWidthOptions, string_width};
 
 fn main() {
     let args: Vec<String> = env::args().collect();

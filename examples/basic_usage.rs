@@ -1,7 +1,7 @@
 /// Basic string width calculation examples
 ///
 /// Run with: cargo run --example basic_usage
-use string_width::{string_width, AmbiguousWidthTreatment, StringWidthOptions};
+use string_width::{AmbiguousWidthTreatment, StringWidthOptions, string_width};
 
 fn main() {
     println!("=== Basic String Width Examples ===\n");

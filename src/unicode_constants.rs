@@ -105,3 +105,126 @@ pub mod halfwidth_fullwidth {
     /// Halfwidth and Fullwidth Forms block (U+FF00-U+FFEF)
     pub const BLOCK: RangeInclusive<u32> = 0xFF00..=0xFFEF;
 }
+
+/// Unicode ranges for characters that become emoji when combined with VS16
+pub mod emoji_with_vs16_ranges {
+    use std::ops::RangeInclusive;
+
+    /// Copyright and registered trademark symbols
+    pub const COPYRIGHT_REGISTERED: RangeInclusive<u32> = 0x00A9..=0x00AE;
+    /// Double exclamation and exclamation question marks
+    pub const EXCLAMATION_MARKS: RangeInclusive<u32> = 0x203C..=0x2049;
+    /// Directional arrows
+    pub const ARROWS: RangeInclusive<u32> = 0x2194..=0x2199;
+    /// Return arrows
+    pub const RETURN_ARROWS: RangeInclusive<u32> = 0x21A9..=0x21AA;
+    /// Watch and hourglass
+    pub const WATCH_HOURGLASS: RangeInclusive<u32> = 0x231A..=0x231B;
+    /// Media control symbols
+    pub const MEDIA_CONTROLS: RangeInclusive<u32> = 0x23E9..=0x23F3;
+    /// Small squares
+    pub const SMALL_SQUARES: RangeInclusive<u32> = 0x25FD..=0x25FE;
+    /// Weather symbols
+    pub const WEATHER_BASIC: RangeInclusive<u32> = 0x2600..=0x2601;
+    /// Umbrella and coffee
+    pub const UMBRELLA_COFFEE: RangeInclusive<u32> = 0x2614..=0x2615;
+    /// Radioactive and biohazard
+    pub const HAZARD_SYMBOLS: RangeInclusive<u32> = 0x2622..=0x2623;
+    /// Peace and yin yang
+    pub const PEACE_YIN_YANG: RangeInclusive<u32> = 0x262E..=0x262F;
+    /// Dharma wheel and smiling face
+    pub const DHARMA_SMILE: RangeInclusive<u32> = 0x2638..=0x263A;
+    /// Zodiac signs
+    pub const ZODIAC: RangeInclusive<u32> = 0x2648..=0x2653;
+    /// Card suits (partial)
+    pub const CARD_SUITS_1: RangeInclusive<u32> = 0x2665..=0x2666;
+    /// Tools and science symbols
+    pub const TOOLS_SCIENCE: RangeInclusive<u32> = 0x2692..=0x2697;
+    /// Atom and fleur-de-lis
+    pub const ATOM_FLEUR: RangeInclusive<u32> = 0x269B..=0x269C;
+    /// Warning and zap
+    pub const WARNING_ZAP: RangeInclusive<u32> = 0x26A0..=0x26A1;
+    /// Circles
+    pub const CIRCLES: RangeInclusive<u32> = 0x26AA..=0x26AB;
+    /// Coffin and funeral urn
+    pub const FUNERAL: RangeInclusive<u32> = 0x26B0..=0x26B1;
+    /// Sports balls
+    pub const SPORTS_BALLS: RangeInclusive<u32> = 0x26BD..=0x26BE;
+    /// Snowman and sun behind cloud
+    pub const WEATHER_EXTENDED: RangeInclusive<u32> = 0x26C4..=0x26C5;
+    /// Ophiuchus and pick
+    pub const OPHIUCHUS_PICK: RangeInclusive<u32> = 0x26CE..=0x26CF;
+    /// Chains and no entry
+    pub const CHAINS_NO_ENTRY: RangeInclusive<u32> = 0x26D3..=0x26D4;
+    /// Religious buildings
+    pub const RELIGIOUS_BUILDINGS: RangeInclusive<u32> = 0x26E9..=0x26EA;
+    /// Mountain and sailboat
+    pub const MOUNTAIN_SAILBOAT: RangeInclusive<u32> = 0x26F0..=0x26F5;
+    /// Skier and tent
+    pub const SKIER_TENT: RangeInclusive<u32> = 0x26F7..=0x26FA;
+    /// Airplane to pencil
+    pub const AIRPLANE_PENCIL: RangeInclusive<u32> = 0x2708..=0x270D;
+    /// Eight-spoked asterisk
+    pub const ASTERISK_VARIANTS: RangeInclusive<u32> = 0x2733..=0x2734;
+    /// Question marks
+    pub const QUESTION_MARKS: RangeInclusive<u32> = 0x2753..=0x2755;
+    /// Hearts
+    pub const HEARTS: RangeInclusive<u32> = 0x2763..=0x2764;
+    /// Plus and minus
+    pub const PLUS_MINUS: RangeInclusive<u32> = 0x2795..=0x2797;
+    /// Curved arrows
+    pub const CURVED_ARROWS: RangeInclusive<u32> = 0x2934..=0x2935;
+    /// Basic arrows
+    pub const BASIC_ARROWS: RangeInclusive<u32> = 0x2B05..=0x2B07;
+    /// Large squares
+    pub const LARGE_SQUARES: RangeInclusive<u32> = 0x2B1B..=0x2B1C;
+
+    /// Individual characters that become emoji with VS16
+    pub const INDIVIDUAL_CHARS: &[u32] = &[
+        0x2122, // Trademark
+        0x2139, // Information
+        0x2328, // Keyboard
+        0x23CF, // Eject
+        0x260E, // Phone
+        0x2611, // Ballot box with check
+        0x2618, // Shamrock
+        0x261D, // Pointing finger
+        0x2620, // Skull and crossbones
+        0x2626, // Orthodox cross
+        0x262A, // Star and crescent
+        0x2640, // Female sign
+        0x2642, // Male sign
+        0x2660, // Spade suit
+        0x2663, // Club suit
+        0x2668, // Hot springs
+        0x267B, // Recycling symbol
+        0x267F, // Wheelchair symbol
+        0x2699, // Gear
+        0x26C8, // Thunder cloud and rain
+        0x26D1, // Helmet with white cross
+        0x26FD, // Fuel pump
+        0x2702, // Scissors
+        0x2705, // White heavy check mark
+        0x270F, // Pencil
+        0x2712, // Black nib
+        0x2714, // Heavy check mark
+        0x2716, // Heavy multiplication x
+        0x271D, // Latin cross
+        0x2721, // Star of David
+        0x2728, // Sparkles
+        0x2744, // Snowflake
+        0x2747, // Sparkle
+        0x274C, // Cross mark
+        0x274E, // Negative squared cross mark
+        0x2757, // Heavy exclamation mark
+        0x27A1, // Black rightwards arrow
+        0x27B0, // Curly loop
+        0x27BF, // Double curly loop
+        0x2B50, // White medium star
+        0x2B55, // Heavy large circle
+        0x3030, // Wavy dash
+        0x303D, // Part alternation mark
+        0x3297, // Circled ideograph congratulation
+        0x3299, // Circled ideograph secret
+    ];
+}

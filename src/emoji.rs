@@ -3,7 +3,31 @@
 /// This module handles the complex logic of determining whether
 /// a grapheme cluster represents an emoji that should be displayed
 /// with width 2.
-use crate::unicode_constants::{emoji_ranges, keycap, regional_indicators, variation_selectors};
+use crate::unicode_constants::{
+    emoji_ranges, emoji_with_vs16_ranges, keycap, regional_indicators, variation_selectors,
+};
+
+/// A wrapper around Unicode codepoints to provide type safety and convenience methods
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Codepoint(u32);
+
+impl From<char> for Codepoint {
+    fn from(ch: char) -> Self {
+        Self(ch as u32)
+    }
+}
+
+impl Codepoint {
+    /// Get the raw codepoint value
+    fn value(self) -> u32 {
+        self.0
+    }
+
+    /// Check if this codepoint is within a given range
+    fn is_in_range(self, range: &std::ops::RangeInclusive<u32>) -> bool {
+        range.contains(&self.0)
+    }
+}
 
 /// Determines if a grapheme cluster represents an emoji that should be displayed with width 2.
 ///
@@ -27,40 +51,36 @@ use crate::unicode_constants::{emoji_ranges, keycap, regional_indicators, variat
 /// assert_eq!(string_width("©︎"), 1);   // Copyright with VS15 (text)
 /// ```
 pub fn is_rgi_emoji(segment: &str) -> bool {
-    let chars: Vec<char> = segment.chars().collect();
-    if chars.is_empty() {
+    if segment.is_empty() {
         return false;
     }
 
-    // Handle variation selector sequences
+    let chars: Vec<char> = segment.chars().collect();
+
+    // Early return for variation selector sequences
     if let Some(result) = handle_variation_selector_sequences(&chars) {
         return result;
     }
 
-    // Handle keycap sequences
-    if is_keycap_sequence(&chars) {
-        return true;
-    }
-
-    // Handle regional indicator pairs (flags)
-    if is_regional_indicator_pair(&chars) {
-        return true;
-    }
-
-    // Check for default emoji presentation
-    has_default_emoji_presentation_any(&chars)
+    // Check specific emoji sequence types
+    is_keycap_emoji_sequence(&chars)
+        || is_regional_indicator_pair(&chars)
+        || has_default_emoji_presentation_any(&chars)
 }
 
 /// Handle variation selector sequences (VS15/VS16)
 fn handle_variation_selector_sequences(chars: &[char]) -> Option<bool> {
-    if chars.len() < 2 {
-        return None;
-    }
-
-    let vs = chars[1] as u32;
-    match vs {
-        variation_selectors::TEXT_PRESENTATION => Some(false),
-        variation_selectors::EMOJI_PRESENTATION => Some(handle_emoji_presentation_sequence(chars)),
+    match chars {
+        [_base, vs, ..] => {
+            let vs_code = Codepoint::from(*vs);
+            match vs_code.value() {
+                variation_selectors::TEXT_PRESENTATION => Some(false),
+                variation_selectors::EMOJI_PRESENTATION => {
+                    Some(handle_emoji_presentation_sequence(chars))
+                }
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -72,17 +92,15 @@ fn handle_emoji_presentation_sequence(chars: &[char]) -> bool {
         return true;
     }
 
-    let base_code = chars[0] as u32;
-
     // For keycap base characters (0-9, *, #), VS16 alone doesn't make them emoji
     // They need the full keycap sequence (base + VS16 + U+20E3)
-    if is_keycap_base_character(base_code) {
+    if is_keycap_base_character(chars[0]) {
         return false;
     }
 
     // If we have a sequence that looks like "base + VS16 + keycap" but the base
     // is not a valid keycap base, treat the entire sequence as non-emoji
-    if chars.len() >= 3 && chars[2] as u32 == keycap::COMBINING_ENCLOSING {
+    if chars.len() >= 3 && Codepoint::from(chars[2]).value() == keycap::COMBINING_ENCLOSING {
         return false;
     }
 
@@ -90,53 +108,46 @@ fn handle_emoji_presentation_sequence(chars: &[char]) -> bool {
     is_emoji_with_vs16(chars[0])
 }
 
-/// Check if this is a keycap sequence (with or without VS16)
-fn is_keycap_sequence(chars: &[char]) -> bool {
-    // Check for full keycap sequence: base + VS16 + keycap
-    if is_keycap_sequence_with_vs16(chars) {
-        return true;
-    }
-
-    // Check for keycap sequence without VS16: base + keycap
-    if chars.len() >= 2 && chars[1] as u32 == keycap::COMBINING_ENCLOSING {
-        let base_code = chars[0] as u32;
-        return is_keycap_base_character(base_code);
-    }
-
-    false
+/// Determines if a character sequence represents a keycap emoji (0️⃣-9️⃣, *️⃣, #️⃣)
+fn is_keycap_emoji_sequence(chars: &[char]) -> bool {
+    is_keycap_sequence_with_vs16(chars) || is_keycap_sequence_without_vs16(chars)
 }
 
-/// Check if this is a keycap sequence with VS16
+/// Checks for keycap sequence without variation selector: base + U+20E3
+fn is_keycap_sequence_without_vs16(chars: &[char]) -> bool {
+    matches!(chars, [base, keycap, ..] 
+        if Codepoint::from(*keycap).value() == keycap::COMBINING_ENCLOSING
+        && is_keycap_base_character(*base))
+}
+
+/// Checks for keycap sequence with variation selector: base + VS16 + U+20E3
 fn is_keycap_sequence_with_vs16(chars: &[char]) -> bool {
-    if chars.len() >= 3
-        && chars[1] as u32 == variation_selectors::EMOJI_PRESENTATION
-        && chars[2] as u32 == keycap::COMBINING_ENCLOSING
-    {
-        let base_code = chars[0] as u32;
-        return is_keycap_base_character(base_code);
-    }
-    false
+    matches!(chars, [base, vs, keycap, ..] 
+        if Codepoint::from(*vs).value() == variation_selectors::EMOJI_PRESENTATION
+        && Codepoint::from(*keycap).value() == keycap::COMBINING_ENCLOSING
+        && is_keycap_base_character(*base))
 }
 
 /// Check if a character is a valid keycap base (0-9, *, #)
-fn is_keycap_base_character(code: u32) -> bool {
+fn is_keycap_base_character(ch: char) -> bool {
+    let code = Codepoint::from(ch);
     matches!(
-        code,
+        code.value(),
         keycap::DIGIT_ZERO..=keycap::DIGIT_NINE | keycap::ASTERISK | keycap::NUMBER_SIGN
     )
 }
 
 /// Check if this is a regional indicator pair (flag)
 fn is_regional_indicator_pair(chars: &[char]) -> bool {
-    let first_char = chars[0] as u32;
-    if (regional_indicators::START..=regional_indicators::END).contains(&first_char) {
-        // Only count as emoji if it's a pair
-        return chars.len() >= 2 && {
-            let second_char = chars[1] as u32;
-            (regional_indicators::START..=regional_indicators::END).contains(&second_char)
-        };
+    match chars {
+        [first, second, ..] => {
+            let first_code = Codepoint::from(*first);
+            let second_code = Codepoint::from(*second);
+            first_code.is_in_range(&(regional_indicators::START..=regional_indicators::END))
+                && second_code.is_in_range(&(regional_indicators::START..=regional_indicators::END))
+        }
+        _ => false,
     }
-    false
 }
 
 /// Check if any character in the sequence has default emoji presentation
@@ -166,82 +177,43 @@ pub fn has_default_emoji_presentation(ch: char) -> bool {
 /// These are characters that don't have default emoji presentation
 /// but can be displayed as emoji when followed by VS16.
 pub fn is_emoji_with_vs16(ch: char) -> bool {
-    let code = ch as u32;
-    matches!(code,
-        0x00A9 | 0x00AE | // Copyright, registered
-        0x203C | 0x2049 | // Double exclamation, exclamation question
-        0x2122 | 0x2139 | // Trademark, information
-        0x2194..=0x2199 | // Arrows
-        0x21A9..=0x21AA | // Return arrows
-        0x231A..=0x231B | // Watch, hourglass
-        0x2328 | // Keyboard
-        0x23CF | // Eject
-        0x23E9..=0x23F3 | // Media controls
-        0x25FD..=0x25FE | // Squares
-        0x2600..=0x2601 | // Sun, cloud
-        0x260E | // Phone
-        0x2611 | // Ballot box with check
-        0x2614..=0x2615 | // Umbrella, coffee
-        0x2618 | // Shamrock
-        0x261D | // Pointing finger
-        0x2620 | // Skull and crossbones
-        0x2622..=0x2623 | // Radioactive, biohazard
-        0x2626 | // Orthodox cross
-        0x262A | // Star and crescent
-        0x262E..=0x262F | // Peace, yin yang
-        0x2638..=0x263A | // Wheel of dharma, smiling face
-        0x2640 | 0x2642 | // Female, male
-        0x2648..=0x2653 | // Zodiac
-        0x2660 | 0x2663 | 0x2665..=0x2666 | // Card suits
-        0x2668 | // Hot springs
-        0x267B | // Recycling
-        0x267F | // Wheelchair
-        0x2692..=0x2697 | // Hammer, alembic, etc
-        0x2699 | // Gear
-        0x269B..=0x269C | // Atom, fleur-de-lis
-        0x26A0..=0x26A1 | // Warning, zap
-        0x26AA..=0x26AB | // Circles
-        0x26B0..=0x26B1 | // Coffin, funeral urn
-        0x26BD..=0x26BE | // Soccer, baseball
-        0x26C4..=0x26C5 | // Snowman, sun
-        0x26C8 | // Thunder cloud
-        0x26CE..=0x26CF | // Ophiuchus, pick
-        0x26D1 | // Helmet
-        0x26D3..=0x26D4 | // Chains, no entry
-        0x26E9..=0x26EA | // Shinto shrine, church
-        0x26F0..=0x26F5 | // Mountain, sailboat
-        0x26F7..=0x26FA | // Skier, tent
-        0x26FD | // Fuel pump
-        0x2702 | // Scissors
-        0x2705 | // Check mark
-        0x2708..=0x270D | // Airplane, pencil
-        0x270F | // Pencil
-        0x2712 | // Black nib
-        0x2714 | // Check mark
-        0x2716 | // Heavy multiplication x
-        0x271D | // Latin cross
-        0x2721 | // Star of David
-        0x2728 | // Sparkles
-        0x2733..=0x2734 | // Eight-spoked asterisk
-        0x2744 | // Snowflake
-        0x2747 | // Sparkle
-        0x274C | // Cross mark
-        0x274E | // Cross mark
-        0x2753..=0x2755 | // Question marks
-        0x2757 | // Exclamation
-        0x2763..=0x2764 | // Hearts
-        0x2795..=0x2797 | // Plus/minus
-        0x27A1 | // Right arrow
-        0x27B0 | // Curly loop
-        0x27BF | // Double curly loop
-        0x2934..=0x2935 | // Curved arrows
-        0x2B05..=0x2B07 | // Arrows
-        0x2B1B..=0x2B1C | // Squares
-        0x2B50 | // Star
-        0x2B55 | // Circle
-        0x3030 | // Wavy dash
-        0x303D | // Part alternation mark
-        0x3297 | // Congratulations
-        0x3299 // Secret
-    )
+    let code = Codepoint::from(ch);
+
+    // Check ranges
+    code.is_in_range(&emoji_with_vs16_ranges::COPYRIGHT_REGISTERED)
+        || code.is_in_range(&emoji_with_vs16_ranges::EXCLAMATION_MARKS)
+        || code.is_in_range(&emoji_with_vs16_ranges::ARROWS)
+        || code.is_in_range(&emoji_with_vs16_ranges::RETURN_ARROWS)
+        || code.is_in_range(&emoji_with_vs16_ranges::WATCH_HOURGLASS)
+        || code.is_in_range(&emoji_with_vs16_ranges::MEDIA_CONTROLS)
+        || code.is_in_range(&emoji_with_vs16_ranges::SMALL_SQUARES)
+        || code.is_in_range(&emoji_with_vs16_ranges::WEATHER_BASIC)
+        || code.is_in_range(&emoji_with_vs16_ranges::UMBRELLA_COFFEE)
+        || code.is_in_range(&emoji_with_vs16_ranges::HAZARD_SYMBOLS)
+        || code.is_in_range(&emoji_with_vs16_ranges::PEACE_YIN_YANG)
+        || code.is_in_range(&emoji_with_vs16_ranges::DHARMA_SMILE)
+        || code.is_in_range(&emoji_with_vs16_ranges::ZODIAC)
+        || code.is_in_range(&emoji_with_vs16_ranges::CARD_SUITS_1)
+        || code.is_in_range(&emoji_with_vs16_ranges::TOOLS_SCIENCE)
+        || code.is_in_range(&emoji_with_vs16_ranges::ATOM_FLEUR)
+        || code.is_in_range(&emoji_with_vs16_ranges::WARNING_ZAP)
+        || code.is_in_range(&emoji_with_vs16_ranges::CIRCLES)
+        || code.is_in_range(&emoji_with_vs16_ranges::FUNERAL)
+        || code.is_in_range(&emoji_with_vs16_ranges::SPORTS_BALLS)
+        || code.is_in_range(&emoji_with_vs16_ranges::WEATHER_EXTENDED)
+        || code.is_in_range(&emoji_with_vs16_ranges::OPHIUCHUS_PICK)
+        || code.is_in_range(&emoji_with_vs16_ranges::CHAINS_NO_ENTRY)
+        || code.is_in_range(&emoji_with_vs16_ranges::RELIGIOUS_BUILDINGS)
+        || code.is_in_range(&emoji_with_vs16_ranges::MOUNTAIN_SAILBOAT)
+        || code.is_in_range(&emoji_with_vs16_ranges::SKIER_TENT)
+        || code.is_in_range(&emoji_with_vs16_ranges::AIRPLANE_PENCIL)
+        || code.is_in_range(&emoji_with_vs16_ranges::ASTERISK_VARIANTS)
+        || code.is_in_range(&emoji_with_vs16_ranges::QUESTION_MARKS)
+        || code.is_in_range(&emoji_with_vs16_ranges::HEARTS)
+        || code.is_in_range(&emoji_with_vs16_ranges::PLUS_MINUS)
+        || code.is_in_range(&emoji_with_vs16_ranges::CURVED_ARROWS)
+        || code.is_in_range(&emoji_with_vs16_ranges::BASIC_ARROWS)
+        || code.is_in_range(&emoji_with_vs16_ranges::LARGE_SQUARES)
+        // Check individual characters
+        || emoji_with_vs16_ranges::INDIVIDUAL_CHARS.contains(&code.value())
 }

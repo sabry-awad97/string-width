@@ -62,7 +62,7 @@
 
 // Re-export the main functionality
 pub use crate::options::{AmbiguousWidthTreatment, StringWidthOptions};
-pub use crate::width_calculation::{string_width, DisplayWidth, StringWidthInput};
+pub use crate::width_calculation::{DisplayWidth, StringWidthInput, string_width};
 
 // Internal modules
 mod character_classification;
