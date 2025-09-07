@@ -38,6 +38,7 @@
 //! ```rust
 //! use string_width::{string_width, StringWidthOptions, AmbiguousWidthTreatment};
 //!
+//! // Direct configuration
 //! let options = StringWidthOptions {
 //!     count_ansi: true,  // Count ANSI escape sequences
 //!     ambiguous_width: AmbiguousWidthTreatment::Wide,  // Treat ambiguous as wide
@@ -45,6 +46,14 @@
 //!
 //! assert_eq!(string_width(("±×÷", options.clone())), 6);  // Ambiguous chars as wide
 //! assert_eq!(string_width(("\x1b[31mRed\x1b[0m", options)), 12);  // Count ANSI
+//!
+//! // Using the builder pattern (recommended)
+//! let options = StringWidthOptions::builder()
+//!     .count_ansi(true)
+//!     .ambiguous_as_wide()
+//!     .build();
+//!
+//! assert_eq!(string_width(("±×÷", options)), 6);
 //! ```
 //!
 //! ## Using the DisplayWidth Trait

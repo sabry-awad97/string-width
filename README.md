@@ -28,8 +28,10 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-string-width = "0.1"
+string-width = "0.1.0"
 ```
+
+**Minimum Supported Rust Version (MSRV)**: 1.85
 
 ## Usage
 
@@ -61,26 +63,72 @@ assert_eq!(string_width("\x1b[31mRed\x1b[0m"), 3);
 ```rust
 use string_width::{string_width, StringWidthOptions, AmbiguousWidthTreatment};
 
+// Direct configuration
 let options = StringWidthOptions {
     count_ansi: true,  // Count ANSI escape sequences
     ambiguous_width: AmbiguousWidthTreatment::Wide,  // Treat ambiguous as wide
 };
 
 assert_eq!(string_width(("±×÷", options)), 6);  // Ambiguous chars as wide
-assert_eq!(string_width(("\x1b[31mRed\x1b[0m", options)), 11);  // Count ANSI
+assert_eq!(string_width(("\x1b[31mRed\x1b[0m", options)), 12);  // Count ANSI
+
+// Using the builder pattern (recommended)
+let options = StringWidthOptions::builder()
+    .count_ansi(true)
+    .ambiguous_as_wide()
+    .build();
+
+assert_eq!(string_width(("±×÷", options)), 6);
+```
+
+### Configuration Builder Pattern
+
+```rust
+use string_width::{string_width, StringWidthOptions, AmbiguousWidthTreatment};
+
+// Fluent builder API for easy configuration
+let options = StringWidthOptions::builder()
+    .count_ansi(true)
+    .ambiguous_as_wide()
+    .build();
+
+let text = "\x1b[31m±×÷\x1b[0m";
+assert_eq!(string_width((text, options)), 14);  // ANSI + wide ambiguous
+
+// Convenience methods for common configurations
+let narrow_options = StringWidthOptions::builder()
+    .ambiguous_as_narrow()
+    .build();
+
+let wide_options = StringWidthOptions::builder()
+    .ambiguous_as_wide()
+    .build();
+
+// Equivalent to direct construction but more readable
+let manual_options = StringWidthOptions {
+    count_ansi: true,
+    ambiguous_width: AmbiguousWidthTreatment::Wide,
+};
 ```
 
 ### Using the DisplayWidth Trait
 
 ```rust
-use string_width::DisplayWidth;
+use string_width::{DisplayWidth, StringWidthOptions};
 
 let text = "Hello 🌍";
 println!("Width: {}", text.display_width());
 
-// With custom options
-let options = StringWidthOptions::default();
+// With custom options using builder pattern
+let options = StringWidthOptions::builder()
+    .count_ansi(false)
+    .ambiguous_as_narrow()
+    .build();
 println!("Width: {}", text.display_width_with_options(options));
+
+// Works with both &str and String
+let owned_string = String::from("Hello 🌍");
+println!("Width: {}", owned_string.display_width());
 ```
 
 ## Terminal Applications
@@ -138,19 +186,25 @@ for (name, country, greeting) in data {
 
 ## Examples
 
-Run the included examples to see the library in action:
+The library includes comprehensive examples demonstrating various use cases:
 
 ```bash
-# Basic usage examples
+# Basic usage examples - demonstrates core functionality
 cargo run --example basic_usage
 
-# Terminal formatting and alignment
+# Terminal formatting and alignment - shows real-world usage
 cargo run --example terminal_formatting
 
-# CLI tool for measuring text width
+# CLI tool for measuring text width - interactive width analysis
 cargo run --example cli_tool -- "Hello 👋 World"
 echo "Hello 👋 World" | cargo run --example cli_tool
 ```
+
+### Key Example Features
+
+- **Basic Usage**: ASCII, Unicode, emoji, and mixed content width calculation
+- **Terminal Formatting**: Text alignment, table formatting, and progress bars
+- **CLI Tool**: Interactive analysis with detailed character breakdown and formatting examples
 
 ## Supported Unicode Features
 
@@ -166,22 +220,44 @@ echo "Hello 👋 World" | cargo run --example cli_tool
 | Zero-width chars | `"a\u{200B}b"`         | 2     |
 | ANSI codes       | `"\x1b[31mRed\x1b[0m"` | 3     |
 
+## Architecture
+
+The library is designed with a modular architecture:
+
+- **`width_calculation`**: Core width calculation logic and public API
+- **`character_classification`**: Unicode character categorization and analysis
+- **`emoji`**: Emoji sequence detection and handling
+- **`options`**: Configuration types and builder pattern
+- **`unicode_constants`**: Precomputed Unicode property tables
+
 ## Performance
 
 The library is optimized for performance:
 
 - Minimal allocations during width calculation
-- Efficient Unicode property lookups
+- Efficient Unicode property lookups using precomputed tables
 - Compiled regex patterns for zero-width detection
 - Single-pass processing for most cases
+- Optimized grapheme cluster processing
+
+## API Overview
+
+The library provides multiple ways to calculate string width:
+
+| Function/Trait     | Use Case                  | Example                                 |
+| ------------------ | ------------------------- | --------------------------------------- |
+| `string_width()`   | Simple width calculation  | `string_width("Hello")`                 |
+| `DisplayWidth`     | Ergonomic trait-based API | `"Hello".display_width()`               |
+| `StringWidthInput` | Legacy compatibility      | `"Hello".calculate_width()`             |
+| Builder Pattern    | Complex configuration     | `StringWidthOptions::builder().build()` |
 
 ## Comparison with Other Libraries
 
-| Library          | Emoji Support | East Asian | ANSI Handling   | Combining Marks |
-| ---------------- | ------------- | ---------- | --------------- | --------------- |
-| **string-width** | ✅ Full       | ✅ Yes     | ✅ Configurable | ✅ Yes          |
-| unicode-width    | ❌ Basic      | ✅ Yes     | ❌ No           | ✅ Yes          |
-| textwrap         | ❌ No         | ✅ Yes     | ❌ No           | ✅ Yes          |
+| Library          | Emoji Support | East Asian | ANSI Handling   | Combining Marks | Builder API |
+| ---------------- | ------------- | ---------- | --------------- | --------------- | ----------- |
+| **string-width** | ✅ Full       | ✅ Yes     | ✅ Configurable | ✅ Yes          | ✅ Yes      |
+| unicode-width    | ❌ Basic      | ✅ Yes     | ❌ No           | ✅ Yes          | ❌ No       |
+| textwrap         | ❌ No         | ✅ Yes     | ❌ No           | ✅ Yes          | ❌ No       |
 
 ## Contributing
 

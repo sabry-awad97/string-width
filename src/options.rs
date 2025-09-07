@@ -27,6 +27,26 @@ impl StringWidthOptions {
 }
 
 /// Builder for StringWidthOptions following the builder pattern
+///
+/// Provides a fluent API for configuring string width calculation options.
+///
+/// # Examples
+///
+/// ```rust
+/// use string_width::{StringWidthOptions, AmbiguousWidthTreatment};
+///
+/// // Basic usage
+/// let options = StringWidthOptions::builder()
+///     .count_ansi(true)
+///     .ambiguous_as_wide()
+///     .build();
+///
+/// // All options
+/// let options = StringWidthOptions::builder()
+///     .count_ansi(false)
+///     .ambiguous_width(AmbiguousWidthTreatment::Narrow)
+///     .build();
+/// ```
 #[derive(Debug, Clone, Default)]
 pub struct StringWidthOptionsBuilder {
     count_ansi: bool,
